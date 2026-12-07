@@ -1,0 +1,1527 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0F172A" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Raiz Mental" />
+  <meta name="description" content="Treino interativo offline de cálculo mental de raízes quadradas inexatas." />
+  <title>Raiz Mental</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <style>
+    :root {
+      --bg-top: #0F172A;
+      --bg-bottom: #1E1B4B;
+      --surface: rgba(255, 255, 255, 0.06);
+      --surface-strong: rgba(255, 255, 255, 0.12);
+      --border: rgba(255, 255, 255, 0.10);
+      --accent: #38BDF8;
+      --accent-dark: #0B1220;
+      --violet: #C084FC;
+      --violet-bg: rgba(168, 85, 247, 0.16);
+      --green: #4ADE80;
+      --red: #FB7185;
+      --amber: #FBBF24;
+      --text: #F8FAFC;
+      --muted: #94A3B8;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      background: linear-gradient(155deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      touch-action: manipulation;
+    }
+
+    .app {
+      max-width: 480px;
+      margin: 0 auto;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding: calc(var(--safe-top) + 10px) 16px calc(var(--safe-bottom) + 12px);
+      gap: 10px;
+    }
+
+    /* Top Bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 800;
+      font-size: 19px;
+      letter-spacing: -0.3px;
+    }
+
+    .brand-sym {
+      color: var(--accent);
+      font-size: 24px;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      font-size: 12px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    .pill-offline {
+      color: var(--green);
+      background: rgba(74, 222, 128, 0.12);
+      display: none;
+    }
+
+    .pill-offline.visible {
+      display: inline-flex;
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.92);
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    /* Stats Row */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 12px;
+      padding: 7px 4px;
+      text-align: center;
+    }
+
+    .stat-val {
+      font-size: 14px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+    }
+
+    .stat-lbl {
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 2px;
+      font-weight: 600;
+    }
+
+    /* Controls */
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .seg-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .seg-btn {
+      border: 1px solid transparent;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.07);
+      color: rgba(248, 250, 252, 0.8);
+      padding: 6px 4px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1px;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .seg-btn .seg-title {
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .seg-btn .seg-sub {
+      font-size: 10px;
+      opacity: 0.78;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .seg-btn.active {
+      background: var(--accent);
+      color: var(--accent-dark);
+    }
+
+    .tol-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tol-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .tol-btn {
+      flex: 1;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.05);
+      color: rgba(248, 250, 252, 0.7);
+      font-size: 11px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      padding: 5px 0;
+      cursor: pointer;
+    }
+
+    .tol-btn.active {
+      background: rgba(255, 255, 255, 0.20);
+      color: #FFFFFF;
+      border-color: rgba(255, 255, 255, 0.18);
+    }
+
+    /* Main Scroll Area */
+    .scroll-area {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-bottom: 4px;
+    }
+
+    .scroll-area::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* Question Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .timer-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: rgba(0, 0, 0, 0.30);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+    }
+
+    .status-dot.paused {
+      background: var(--amber);
+    }
+
+    .status-dot.stopped {
+      background: var(--muted);
+    }
+
+    .pause-btn {
+      border: none;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.10);
+      color: var(--text);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .pause-btn.paused {
+      background: var(--amber);
+      color: var(--accent-dark);
+    }
+
+    .radical-wrap {
+      position: relative;
+      text-align: center;
+      padding: 6px 0;
+      min-height: 76px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .radical-expr {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 2px;
+      transition: filter 0.2s ease, opacity 0.2s ease;
+    }
+
+    .radical-expr.blurred {
+      filter: blur(15px);
+      opacity: 0.18;
+    }
+
+    .radical-sign {
+      font-size: 50px;
+      font-weight: 300;
+      color: var(--accent);
+      line-height: 1;
+    }
+
+    .radical-num {
+      font-size: 52px;
+      font-weight: 800;
+      letter-spacing: -1px;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    .pause-overlay {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .pause-overlay.visible {
+      display: flex;
+    }
+
+    .pause-overlay-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--amber);
+    }
+
+    .pause-overlay-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .hint-box {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 12px;
+      border-radius: 11px;
+      background: rgba(251, 191, 36, 0.14);
+      border: 1px solid rgba(251, 191, 36, 0.30);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #FEF3C7;
+    }
+
+    .hint-box.visible {
+      display: flex;
+    }
+
+    /* Input Display */
+    .input-display {
+      height: 52px;
+      border-radius: 14px;
+      background: rgba(0, 0, 0, 0.32);
+      border: 1.5px solid rgba(56, 189, 248, 0.45);
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .input-val {
+      font-size: 27px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .input-val.placeholder {
+      font-size: 17px;
+      font-weight: 600;
+      color: rgba(248, 250, 252, 0.32);
+    }
+
+    .clear-btn {
+      border: none;
+      background: transparent;
+      color: rgba(248, 250, 252, 0.48);
+      font-size: 20px;
+      padding: 4px;
+      cursor: pointer;
+      display: none;
+    }
+
+    .clear-btn.visible {
+      display: inline-flex;
+    }
+
+    /* Action Buttons */
+    .action-row {
+      display: flex;
+      gap: 9px;
+    }
+
+    .btn-hint {
+      width: 96px;
+      height: 48px;
+      border-radius: 14px;
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      background: rgba(251, 191, 36, 0.14);
+      color: var(--amber);
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .btn-hint:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+
+    .btn-primary {
+      flex: 1;
+      height: 48px;
+      border-radius: 14px;
+      border: none;
+      background: var(--accent);
+      color: var(--accent-dark);
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: transform 0.1s ease, opacity 0.15s ease;
+    }
+
+    .btn-primary:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .btn-primary:disabled {
+      background: rgba(255, 255, 255, 0.10);
+      color: rgba(248, 250, 252, 0.35);
+      cursor: default;
+    }
+
+    /* Feedback / Step-by-step Card */
+    .feedback-card {
+      background: var(--surface);
+      border-radius: 20px;
+      padding: 15px;
+      border: 1.5px solid var(--border);
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      animation: fadeSlide 0.22s ease-out;
+    }
+
+    .feedback-card.visible {
+      display: flex;
+    }
+
+    .feedback-card.correct {
+      border-color: rgba(74, 222, 128, 0.48);
+    }
+
+    .feedback-card.wrong {
+      border-color: rgba(251, 113, 133, 0.48);
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .verdict-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .verdict-badge {
+      font-size: 16px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .verdict-badge.ok { color: var(--green); }
+    .verdict-badge.err { color: var(--red); }
+
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+
+    .cmp-box {
+      background: rgba(0, 0, 0, 0.26);
+      border-radius: 10px;
+      padding: 8px 6px;
+      text-align: center;
+    }
+
+    .cmp-lbl {
+      font-size: 10.5px;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+
+    .cmp-val {
+      font-size: 14px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .divider {
+      height: 1px;
+      background: rgba(255, 255, 255, 0.10);
+    }
+
+    .steps-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: rgba(248, 250, 252, 0.92);
+    }
+
+    .step-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .step-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .step-num {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: rgba(56, 189, 248, 0.22);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .step-text {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .step-lbl {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .step-math {
+      font-size: 13.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    .taylor-box {
+      background: var(--violet-bg);
+      border: 1px solid rgba(192, 132, 252, 0.35);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .taylor-title {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--violet);
+    }
+
+    .taylor-math {
+      font-size: 12.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: rgba(248, 250, 252, 0.92);
+    }
+
+    /* Custom Keypad */
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      flex-shrink: 0;
+      padding-top: 2px;
+    }
+
+    .keypad.hidden {
+      display: none;
+    }
+
+    .keypad.disabled {
+      opacity: 0.42;
+      pointer-events: none;
+    }
+
+    .key {
+      height: 52px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.13);
+      color: #FFFFFF;
+      font-size: 25px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.08s ease, background 0.1s ease;
+    }
+
+    .key:active {
+      transform: scale(0.95);
+      background: rgba(255, 255, 255, 0.24);
+    }
+
+    .key-alt {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .key-del {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--red);
+      font-size: 20px;
+    }
+
+    /* History Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.74);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 480px;
+      max-height: 78dvh;
+      background: #131B2E;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 24px 24px 0 0;
+      padding: 16px 16px calc(var(--safe-bottom) + 16px);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-title {
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .modal-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .text-btn {
+      border: none;
+      background: transparent;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 4px 6px;
+    }
+
+    .text-btn.danger { color: var(--red); }
+    .text-btn.accent { color: var(--accent); }
+
+    .history-list {
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 120px;
+    }
+
+    .history-empty {
+      text-align: center;
+      color: var(--muted);
+      font-size: 14px;
+      padding: 36px 12px;
+    }
+
+    .history-item {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 13px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .h-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .h-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .h-dot.ok { background: var(--green); }
+    .h-dot.err { background: var(--red); }
+
+    .h-main {
+      font-size: 15px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .h-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .h-right {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .h-time {
+      font-size: 12.5px;
+      font-weight: 800;
+    }
+
+    .h-err {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    @media (max-height: 700px) {
+      .radical-sign { font-size: 42px; }
+      .radical-num { font-size: 44px; }
+      .radical-wrap { min-height: 58px; padding: 2px 0; }
+      .key { height: 46px; font-size: 22px; }
+      .input-display { height: 46px; }
+      .card { padding: 11px; gap: 9px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-sym">√</span>
+        <span>Raiz Mental</span>
+      </div>
+      <div class="top-actions">
+        <span id="offlineBadge" class="pill pill-offline" title="Pronto para uso sem internet">● Offline</span>
+        <span class="pill">🔥 <span id="bestStreakVal">0</span></span>
+        <button id="openHistoryBtn" class="icon-btn" aria-label="Histórico" title="Histórico">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+            <path d="M3 3v5h5" />
+            <path d="M12 7v5l3 2" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Stats Row -->
+    <section class="stats-grid" aria-label="Estatísticas da sessão">
+      <div class="stat-card">
+        <div class="stat-val" id="statStreak" style="color: var(--amber);">0</div>
+        <div class="stat-lbl">Sequência</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" id="statAcc" style="color: var(--green);">0%</div>
+        <div class="stat-lbl">Acertos</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" id="statAvg" style="color: var(--accent);">–</div>
+        <div class="stat-lbl">Tempo méd.</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" id="statTotal">0</div>
+        <div class="stat-lbl">Total</div>
+      </div>
+    </section>
+
+    <!-- Controls -->
+    <section class="controls">
+      <div class="seg-row" id="levelSelector">
+        <button class="seg-btn active" data-level="iniciante">
+          <span class="seg-title">Iniciante</span>
+          <span class="seg-sub">10–100</span>
+        </button>
+        <button class="seg-btn" data-level="intermediario">
+          <span class="seg-title">Médio</span>
+          <span class="seg-sub">101–500</span>
+        </button>
+        <button class="seg-btn" data-level="avancado">
+          <span class="seg-title">Avançado</span>
+          <span class="seg-sub">501–2500</span>
+        </button>
+      </div>
+
+      <div class="tol-row" id="tolSelector">
+        <span class="tol-label">Margem:</span>
+        <button class="tol-btn" data-tol="0.05">±0,05</button>
+        <button class="tol-btn active" data-tol="0.02">±0,02</button>
+        <button class="tol-btn" data-tol="0.005">±0,005</button>
+      </div>
+    </section>
+
+    <!-- Scrollable Center -->
+    <main class="scroll-area" id="scrollArea">
+      <section class="card">
+        <div class="card-header">
+          <div class="timer-pill">
+            <span id="statusDot" class="status-dot"></span>
+            <span id="timerText">00,0 s</span>
+          </div>
+          <button id="pauseBtn" class="pause-btn">⏸ Pausar</button>
+        </div>
+
+        <div class="radical-wrap">
+          <div id="radicalExpr" class="radical-expr">
+            <span class="radical-sign">√</span>
+            <span id="targetNumText" class="radical-num">52</span>
+          </div>
+          <div id="pauseOverlay" class="pause-overlay">
+            <div class="pause-overlay-title">Treino pausado</div>
+            <div class="pause-overlay-sub">Toque em Retomar para continuar</div>
+          </div>
+        </div>
+
+        <div id="hintBox" class="hint-box"></div>
+
+        <div id="inputDisplayWrap" class="input-display">
+          <span id="inputDisplayText" class="input-val placeholder">Digite sua estimativa...</span>
+          <button id="clearInputBtn" class="clear-btn" aria-label="Limpar">✕</button>
+        </div>
+      </section>
+
+      <!-- Action Row (Answering state) -->
+      <div id="actionRow" class="action-row">
+        <button id="hintBtn" class="btn-hint">💡 Dica</button>
+        <button id="submitBtn" class="btn-primary" disabled>Verificar ✓</button>
+      </div>
+
+      <!-- Step-by-Step Feedback Card (Evaluated state) -->
+      <section id="feedbackCard" class="feedback-card" aria-live="polite">
+        <div class="verdict-row">
+          <div id="verdictBadge" class="verdict-badge ok">✓ Na mosca!</div>
+          <div id="verdictTime" style="font-size: 13px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums;">00,0 s</div>
+        </div>
+
+        <div class="compare-grid">
+          <div class="cmp-box">
+            <div class="cmp-lbl">Sua resposta</div>
+            <div id="cmpUser" class="cmp-val">–</div>
+          </div>
+          <div class="cmp-box">
+            <div class="cmp-lbl">Valor exato</div>
+            <div id="cmpExact" class="cmp-val" style="color: var(--accent);">–</div>
+          </div>
+          <div class="cmp-box">
+            <div class="cmp-lbl">Erro</div>
+            <div id="cmpErr" class="cmp-val">–</div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="steps-title">Correção passo a passo</div>
+        <div class="step-list" id="stepList"></div>
+
+        <div class="taylor-box">
+          <div class="taylor-title">✦ Ajuste fino de Taylor (−ε² / 2a)</div>
+          <div id="taylorMath" class="taylor-math"></div>
+        </div>
+
+        <button id="nextBtn" class="btn-primary">Próxima raiz →</button>
+      </section>
+    </main>
+
+    <!-- Built-in Numeric Keypad -->
+    <section id="keypad" class="keypad" aria-label="Teclado numérico">
+      <button class="key" data-key="1">1</button>
+      <button class="key" data-key="2">2</button>
+      <button class="key" data-key="3">3</button>
+      <button class="key" data-key="4">4</button>
+      <button class="key" data-key="5">5</button>
+      <button class="key" data-key="6">6</button>
+      <button class="key" data-key="7">7</button>
+      <button class="key" data-key="8">8</button>
+      <button class="key" data-key="9">9</button>
+      <button class="key key-alt" data-key=",">,</button>
+      <button class="key" data-key="0">0</button>
+      <button class="key key-del" data-key="DEL" aria-label="Apagar">⌫</button>
+    </section>
+  </div>
+
+  <!-- History Modal -->
+  <div id="historyModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="historyTitle">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div id="historyTitle" class="modal-title">Histórico</div>
+        <div class="modal-actions">
+          <button id="resetStatsBtn" class="text-btn danger">Zerar</button>
+          <button id="closeHistoryBtn" class="text-btn accent">Fechar</button>
+        </div>
+      </div>
+      <div id="historyList" class="history-list"></div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'raiz_mental_pwa_state_v1';
+      const RANGES = {
+        iniciante: [10, 100],
+        intermediario: [101, 500],
+        avancado: [501, 2500]
+      };
+
+      const state = {
+        level: 'iniciante',
+        tolerance: 0.02,
+        target: 52,
+        input: '',
+        phase: 'answering', // 'answering' | 'evaluated'
+        paused: false,
+        hintVisible: false,
+        accumulatedMs: 0,
+        segmentStart: null,
+        timerId: null,
+        streak: 0,
+        bestStreak: 0,
+        history: []
+      };
+
+      // DOM refs
+      const el = {
+        offlineBadge: document.getElementById('offlineBadge'),
+        bestStreakVal: document.getElementById('bestStreakVal'),
+        statStreak: document.getElementById('statStreak'),
+        statAcc: document.getElementById('statAcc'),
+        statAvg: document.getElementById('statAvg'),
+        statTotal: document.getElementById('statTotal'),
+        levelBtns: document.querySelectorAll('#levelSelector .seg-btn'),
+        tolBtns: document.querySelectorAll('#tolSelector .tol-btn'),
+        statusDot: document.getElementById('statusDot'),
+        timerText: document.getElementById('timerText'),
+        pauseBtn: document.getElementById('pauseBtn'),
+        radicalExpr: document.getElementById('radicalExpr'),
+        targetNumText: document.getElementById('targetNumText'),
+        pauseOverlay: document.getElementById('pauseOverlay'),
+        hintBox: document.getElementById('hintBox'),
+        inputDisplayWrap: document.getElementById('inputDisplayWrap'),
+        inputDisplayText: document.getElementById('inputDisplayText'),
+        clearInputBtn: document.getElementById('clearInputBtn'),
+        actionRow: document.getElementById('actionRow'),
+        hintBtn: document.getElementById('hintBtn'),
+        submitBtn: document.getElementById('submitBtn'),
+        feedbackCard: document.getElementById('feedbackCard'),
+        verdictBadge: document.getElementById('verdictBadge'),
+        verdictTime: document.getElementById('verdictTime'),
+        cmpUser: document.getElementById('cmpUser'),
+        cmpExact: document.getElementById('cmpExact'),
+        cmpErr: document.getElementById('cmpErr'),
+        stepList: document.getElementById('stepList'),
+        taylorMath: document.getElementById('taylorMath'),
+        nextBtn: document.getElementById('nextBtn'),
+        keypad: document.getElementById('keypad'),
+        scrollArea: document.getElementById('scrollArea'),
+        openHistoryBtn: document.getElementById('openHistoryBtn'),
+        historyModal: document.getElementById('historyModal'),
+        closeHistoryBtn: document.getElementById('closeHistoryBtn'),
+        resetStatsBtn: document.getElementById('resetStatsBtn'),
+        historyList: document.getElementById('historyList')
+      };
+
+      // Math helpers
+      const isPerfectSquare = (n) => {
+        const r = Math.round(Math.sqrt(n));
+        return r * r === n;
+      };
+
+      const randomNonSquare = (level, prev) => {
+        const [min, max] = RANGES[level];
+        let cand = min;
+        for (let i = 0; i < 200; i++) {
+          cand = Math.floor(Math.random() * (max - min + 1)) + min;
+          if (!isPerfectSquare(cand) && cand !== prev) return cand;
+        }
+        return isPerfectSquare(cand) ? cand + 1 : cand;
+      };
+
+      const gcd = (a, b) => {
+        let x = Math.abs(a);
+        let y = Math.abs(b);
+        while (y !== 0) {
+          const t = x % y;
+          x = y;
+          y = t;
+        }
+        return Math.max(x, 1);
+      };
+
+      const fmtNum = (val, dec = 4) => val.toFixed(dec).replace('.', ',');
+
+      const fmtTime = (sec) => {
+        const s = sec.toFixed(1).replace('.', ',');
+        return (sec < 10 ? '0' : '') + s + ' s';
+      };
+
+      const computeBreakdown = (n) => {
+        const exact = Math.sqrt(n);
+        const a = Math.round(exact);
+        const sq = a * a;
+        const isAbove = sq > n;
+        const d = n - sq;
+        const den = 2 * a;
+        const g = gcd(Math.abs(d), den);
+        const simpNum = Math.abs(d) / g;
+        const simpDen = den / g;
+        const eps = d / den;
+        const linear = a + eps;
+        const taylorCorr = (eps * eps) / den;
+        const refined = linear - taylorCorr;
+        return {
+          n, exact, a, sq, isAbove, d, den, g, simpNum, simpDen, eps, linear, taylorCorr, refined
+        };
+      };
+
+      // Storage
+      const loadState = () => {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const saved = JSON.parse(raw);
+          if (saved.level && RANGES[saved.level]) state.level = saved.level;
+          if ([0.05, 0.02, 0.005].includes(saved.tolerance)) state.tolerance = saved.tolerance;
+          if (typeof saved.streak === 'number') state.streak = saved.streak;
+          if (typeof saved.bestStreak === 'number') state.bestStreak = saved.bestStreak;
+          if (Array.isArray(saved.history)) state.history = saved.history.slice(0, 100);
+        } catch (_) {}
+      };
+
+      const saveState = () => {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            level: state.level,
+            tolerance: state.tolerance,
+            streak: state.streak,
+            bestStreak: state.bestStreak,
+            history: state.history
+          }));
+        } catch (_) {}
+      };
+
+      // Timer
+      const getElapsedSeconds = () => {
+        const extra = state.segmentStart ? (Date.now() - state.segmentStart) : 0;
+        return (state.accumulatedMs + extra) / 1000;
+      };
+
+      const startTimer = () => {
+        stopTimer(false);
+        state.segmentStart = Date.now();
+        state.timerId = setInterval(() => {
+          el.timerText.textContent = fmtTime(getElapsedSeconds());
+        }, 100);
+      };
+
+      const stopTimer = (accumulate = true) => {
+        if (accumulate && state.segmentStart) {
+          state.accumulatedMs += Date.now() - state.segmentStart;
+        }
+        state.segmentStart = null;
+        if (state.timerId) {
+          clearInterval(state.timerId);
+          state.timerId = null;
+        }
+        el.timerText.textContent = fmtTime(getElapsedSeconds());
+      };
+
+      // Parse user input
+      const parsedInput = () => {
+        if (!state.input || state.input === ',') return null;
+        const val = Number(state.input.replace(',', '.'));
+        return Number.isFinite(val) ? val : null;
+      };
+
+      // Render UI
+      const renderStats = () => {
+        const total = state.history.length;
+        const hits = state.history.filter(h => h.ok).length;
+        const acc = total > 0 ? Math.round((hits / total) * 100) : 0;
+        const avg = total > 0
+          ? state.history.reduce((s, h) => s + h.time, 0) / total
+          : 0;
+
+        el.bestStreakVal.textContent = state.bestStreak;
+        el.statStreak.textContent = state.streak;
+        el.statAcc.textContent = `${acc}%`;
+        el.statAvg.textContent = total > 0 ? fmtTime(avg) : '–';
+        el.statTotal.textContent = total;
+      };
+
+      const renderControls = () => {
+        el.levelBtns.forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.level === state.level);
+        });
+        el.tolBtns.forEach(btn => {
+          btn.classList.toggle('active', Number(btn.dataset.tol) === state.tolerance);
+        });
+      };
+
+      const renderInput = () => {
+        const hasVal = state.input.length > 0;
+        el.inputDisplayText.textContent = hasVal ? state.input : 'Digite sua estimativa...';
+        el.inputDisplayText.classList.toggle('placeholder', !hasVal);
+        el.clearInputBtn.classList.toggle('visible', hasVal && !state.paused);
+        el.submitBtn.disabled = state.paused || state.phase !== 'answering' || parsedInput() === null;
+      };
+
+      const renderRound = () => {
+        el.targetNumText.textContent = state.target;
+        const isAnswering = state.phase === 'answering';
+
+        el.statusDot.className = 'status-dot' + (state.paused ? ' paused' : (!isAnswering ? ' stopped' : ''));
+        el.pauseBtn.style.display = isAnswering ? 'inline-flex' : 'none';
+        el.pauseBtn.classList.toggle('paused', state.paused);
+        el.pauseBtn.textContent = state.paused ? '▶ Retomar' : '⏸ Pausar';
+
+        el.radicalExpr.classList.toggle('blurred', state.paused);
+        el.pauseOverlay.classList.toggle('visible', state.paused);
+
+        // Hint
+        if (state.hintVisible && !state.paused && isAnswering) {
+          const b = computeBreakdown(state.target);
+          el.hintBox.textContent = `💡 Quadrado mais próximo: ${b.a}² = ${b.sq} (${b.isAbove ? 'por cima' : 'por baixo'})`;
+          el.hintBox.classList.add('visible');
+        } else {
+          el.hintBox.classList.remove('visible');
+        }
+        el.hintBtn.disabled = state.paused || state.hintVisible || !isAnswering;
+
+        // Answering vs Evaluated visibility
+        el.inputDisplayWrap.style.display = isAnswering ? 'flex' : 'none';
+        el.actionRow.style.display = isAnswering ? 'flex' : 'none';
+        el.keypad.classList.toggle('hidden', !isAnswering);
+        el.keypad.classList.toggle('disabled', state.paused);
+        el.feedbackCard.classList.toggle('visible', !isAnswering);
+
+        renderInput();
+      };
+
+      const renderFeedback = (record, b) => {
+        el.feedbackCard.classList.remove('correct', 'wrong');
+        el.feedbackCard.classList.add(record.ok ? 'correct' : 'wrong');
+
+        el.verdictBadge.className = 'verdict-badge ' + (record.ok ? 'ok' : 'err');
+        el.verdictBadge.textContent = record.ok ? '✓ Na mosca!' : '✕ Fora da tolerância';
+        el.verdictTime.textContent = fmtTime(record.time);
+
+        el.cmpUser.textContent = fmtNum(record.user, 3);
+        el.cmpExact.textContent = fmtNum(record.exact, 4);
+        el.cmpErr.textContent = fmtNum(record.err, 4);
+        el.cmpErr.style.color = record.ok ? 'var(--green)' : 'var(--red)';
+
+        const sign = b.d >= 0 ? '+' : '−';
+        const fracSign = b.d >= 0 ? '' : '−';
+        const rawFrac = `${fracSign}${Math.abs(b.d)}/${b.den}`;
+        const decEps = `${fracSign}${fmtNum(Math.abs(b.eps), 4)}`;
+        const fracLine = b.g > 1
+          ? `${rawFrac} = ${fracSign}${b.simpNum}/${b.simpDen} ≈ ${decEps}`
+          : `${rawFrac} ≈ ${decEps}`;
+
+        const steps = [
+          {
+            lbl: 'Quadrado perfeito mais próximo',
+            math: `${b.a}² = ${b.sq} (${b.isAbove ? 'por cima' : 'por baixo'})`
+          },
+          {
+            lbl: 'Diferença até o alvo',
+            math: `d = ${b.n} − ${b.sq} = ${sign}${Math.abs(b.d)}`
+          },
+          {
+            lbl: 'Fração d / (2a)',
+            math: fracLine
+          },
+          {
+            lbl: 'Aproximação linear',
+            math: `${b.a} ${sign} ${fmtNum(Math.abs(b.eps), 4)} = ${fmtNum(b.linear, 4)}`
+          }
+        ];
+
+        el.stepList.innerHTML = steps.map((st, idx) => `
+          <div class="step-item">
+            <span class="step-num">${idx + 1}</span>
+            <div class="step-text">
+              <span class="step-lbl">${st.lbl}</span>
+              <span class="step-math">${st.math}</span>
+            </div>
+          </div>
+        `).join('');
+
+        el.taylorMath.textContent =
+          `${fmtNum(b.linear, 4)} − ${fmtNum(b.taylorCorr, 4)} = ${fmtNum(b.refined, 4)}`;
+      };
+
+      const renderHistory = () => {
+        if (state.history.length === 0) {
+          el.historyList.innerHTML = '<div class="history-empty">Nenhuma tentativa registrada ainda.</div>';
+          el.resetStatsBtn.style.visibility = 'hidden';
+          return;
+        }
+        el.resetStatsBtn.style.visibility = 'visible';
+        el.historyList.innerHTML = state.history.map(item => `
+          <div class="history-item">
+            <div class="h-left">
+              <span class="h-dot ${item.ok ? 'ok' : 'err'}"></span>
+              <div>
+                <div class="h-main">√${item.n}</div>
+                <div class="h-sub">Você: ${fmtNum(item.user, 3)} • Real: ${fmtNum(item.exact, 4)}</div>
+              </div>
+            </div>
+            <div class="h-right">
+              <div class="h-time">${fmtTime(item.time)}</div>
+              <div class="h-err">Δ ${fmtNum(item.err, 4)}</div>
+            </div>
+          </div>
+        `).join('');
+      };
+
+      // Game flow
+      const startNewRound = (pickNew = true) => {
+        if (pickNew) {
+          state.target = randomNonSquare(state.level, state.target);
+        }
+        state.input = '';
+        state.phase = 'answering';
+        state.paused = false;
+        state.hintVisible = false;
+        state.accumulatedMs = 0;
+        renderRound();
+        el.scrollArea.scrollTop = 0;
+        startTimer();
+      };
+
+      const togglePause = () => {
+        if (state.phase !== 'answering') return;
+        if (state.paused) {
+          state.paused = false;
+          startTimer();
+        } else {
+          stopTimer(true);
+          state.paused = true;
+        }
+        renderRound();
+      };
+
+      const submitAnswer = () => {
+        if (state.phase !== 'answering' || state.paused) return;
+        const userVal = parsedInput();
+        if (userVal === null) return;
+
+        stopTimer(true);
+        const timeSec = Math.max(getElapsedSeconds(), 0.1);
+        const b = computeBreakdown(state.target);
+        const err = Math.abs(userVal - b.exact);
+        const ok = err <= state.tolerance;
+
+        const record = {
+          n: state.target,
+          user: userVal,
+          exact: b.exact,
+          err,
+          time: timeSec,
+          tol: state.tolerance,
+          ok
+        };
+
+        state.history.unshift(record);
+        if (state.history.length > 100) state.history.length = 100;
+
+        if (ok) {
+          state.streak += 1;
+          if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+        } else {
+          state.streak = 0;
+        }
+
+        state.phase = 'evaluated';
+        saveState();
+        renderStats();
+        renderFeedback(record, b);
+        renderRound();
+      };
+
+      const handleKey = (key) => {
+        if (state.phase !== 'answering' || state.paused) return;
+        if (key === 'DEL') {
+          state.input = state.input.slice(0, -1);
+        } else if (key === ',') {
+          if (!state.input.includes(',')) {
+            state.input = state.input === '' ? '0,' : state.input + ',';
+          }
+        } else if (/^[0-9]$/.test(key)) {
+          if (state.input.length < 10) {
+            state.input = state.input === '0' ? key : state.input + key;
+          }
+        }
+        renderInput();
+      };
+
+      // Event Listeners
+      el.levelBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const lvl = btn.dataset.level;
+          if (lvl === state.level) return;
+          state.level = lvl;
+          saveState();
+          renderControls();
+          startNewRound(true);
+        });
+      });
+
+      el.tolBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.tolerance = Number(btn.dataset.tol);
+          saveState();
+          renderControls();
+        });
+      });
+
+      el.keypad.addEventListener('click', (e) => {
+        const btn = e.target.closest('.key');
+        if (!btn) return;
+        handleKey(btn.dataset.key);
+      });
+
+      el.clearInputBtn.addEventListener('click', () => {
+        if (state.paused) return;
+        state.input = '';
+        renderInput();
+      });
+
+      el.hintBtn.addEventListener('click', () => {
+        if (state.paused || state.phase !== 'answering') return;
+        state.hintVisible = true;
+        renderRound();
+      });
+
+      el.pauseBtn.addEventListener('click', togglePause);
+      el.submitBtn.addEventListener('click', submitAnswer);
+      el.nextBtn.addEventListener('click', () => startNewRound(true));
+
+      el.openHistoryBtn.addEventListener('click', () => {
+        renderHistory();
+        el.historyModal.classList.add('open');
+      });
+
+      el.closeHistoryBtn.addEventListener('click', () => {
+        el.historyModal.classList.remove('open');
+      });
+
+      el.historyModal.addEventListener('click', (e) => {
+        if (e.target === el.historyModal) {
+          el.historyModal.classList.remove('open');
+        }
+      });
+
+      el.resetStatsBtn.addEventListener('click', () => {
+        if (!confirm('Zerar seu histórico de tentativas e recorde de sequência?')) return;
+        state.history = [];
+        state.streak = 0;
+        state.bestStreak = 0;
+        saveState();
+        renderStats();
+        renderHistory();
+      });
+
+      // Auto-pause when switching apps or locking iPhone
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && state.phase === 'answering' && !state.paused) {
+          stopTimer(true);
+          state.paused = true;
+          renderRound();
+        }
+      });
+
+      // Physical keyboard support (bonus for desktop/iPad)
+      document.addEventListener('keydown', (e) => {
+        if (el.historyModal.classList.contains('open')) {
+          if (e.key === 'Escape') el.historyModal.classList.remove('open');
+          return;
+        }
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          if (state.phase === 'answering') submitAnswer();
+          else startNewRound(true);
+          return;
+        }
+        if (e.key === 'Backspace') {
+          handleKey('DEL');
+        } else if (e.key === ',' || e.key === '.') {
+          handleKey(',');
+        } else if (/^[0-9]$/.test(e.key)) {
+          handleKey(e.key);
+        }
+      });
+
+      // Service Worker Registration for 100% Offline Support
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js')
+            .then(() => {
+              navigator.serviceWorker.ready.then(() => {
+                el.offlineBadge.classList.add('visible');
+              });
+            })
+            .catch(() => {});
+        });
+      }
+
+      // Init
+      loadState();
+      if (state.history.length > 0 || state.level !== 'iniciante') {
+        state.target = randomNonSquare(state.level, null);
+      }
+      renderControls();
+      renderStats();
+      startNewRound(false);
+    })();
+  </script>
+</body>
+</html>
